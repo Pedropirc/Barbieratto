@@ -274,13 +274,17 @@
 
         <div id="gestao-equipe" class="hidden">
           <div class="space-between" style="margin-bottom:8px;">
-            <span class="muted">Direção e Professores</span>
+            <span class="muted">Professores e Instrutores</span>
             <button id="btn-add-staff" class="btn btn-sm hidden" onclick="openStaffModal()">+ Equipe</button>
           </div>
           <div id="gestao-equipe-list"></div>
         </div>
 
         <div id="gestao-turmas" class="hidden">
+          <div class="space-between" style="margin-bottom:8px;">
+            <span class="muted">Turmas e Grupos</span>
+            <button class="btn btn-sm" onclick="openTurmaModal()">+ Turma / Grupo</button>
+          </div>
           <div id="gestao-turmas-list"></div>
         </div>
 
@@ -394,6 +398,21 @@
     </div>
   </div>
 
+  <div id="turma-modal" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="space-between" style="margin-bottom:10px;">
+        <h2 id="tm-title">Nova Turma / Grupo</h2>
+        <button class="btn btn-secondary btn-sm" onclick="closeModal('turma-modal')">X</button>
+      </div>
+      <input type="hidden" id="tm-id" />
+      <label>Nome da turma ou grupo</label>
+      <input id="tm-nome" placeholder="Ex: Ballet Infantil ou Grupo Mostra" />
+      <label>Horário</label>
+      <input id="tm-horario" placeholder="Ex: Seg/Qua 17:30" />
+      <button class="btn btn-block" onclick="saveTurma()">Salvar Turma / Grupo</button>
+    </div>
+  </div>
+
   <div id="turma-students-modal" class="modal-backdrop hidden">
     <div class="modal">
       <div class="space-between" style="margin-bottom:10px;">
@@ -464,7 +483,13 @@
         <div><label>Senha</label><input id="stf-pass" /></div>
       </div>
       <div class="grid-2">
-        <div><label>Cargo</label><select id="stf-role"><option value="professor">Professor</option><option value="admin">Direção / Admin</option></select></div>
+        <div>
+          <label>Cargo</label>
+          <select id="stf-role">
+            <option value="professor">Professor</option>
+            <option value="instrutor">Instrutor</option>
+          </select>
+        </div>
         <div><label>Nascimento (DD/MM/AAAA)</label><input id="stf-nasc" /></div>
       </div>
       <div class="grid-2">
@@ -701,8 +726,15 @@
       el._t = setTimeout(() => el.classList.add('hidden'), 3200);
     }
 
-    function isStaff() { return currentUser && (currentUser.role === 'admin' || currentUser.role === 'professor'); }
-    function isAdmin() { return currentUser && currentUser.role === 'admin'; }
+    function isStaff() { return currentUser && ['admin', 'professor', 'instrutor'].includes(currentUser.role); }
+    function isAdmin() { return currentUser && ['admin', 'professor'].includes(currentUser.role); }
+
+    function roleLabel(role) {
+      if (role === 'admin') return 'Direção';
+      if (role === 'instrutor') return 'Instrutor';
+      if (role === 'professor') return 'Professor';
+      return 'Aluno';
+    }
 
     function getMonthBirthdays() {
       const now = new Date();
@@ -766,7 +798,7 @@
     function enterApp() {
       document.getElementById('login-view').classList.add('hidden');
       document.getElementById('app-view').classList.remove('hidden');
-      document.getElementById('user-subtitle').textContent = `${currentUser.name} • ${currentUser.role === 'admin' ? 'Direção' : currentUser.role === 'professor' ? 'Professor' : 'Aluno'}`;
+      document.getElementById('user-subtitle').textContent = `${currentUser.name} • ${roleLabel(currentUser.role)}`;
       document.getElementById('nav-gestao-btn').classList.toggle('hidden', !isStaff());
       document.getElementById('btn-add-notice').classList.toggle('hidden', !isStaff());
       document.getElementById('btn-add-event').classList.toggle('hidden', !isStaff());
@@ -1070,15 +1102,74 @@
       document.getElementById('gestao-equipe-list').innerHTML = appState.staff.map(s => `
         <div class="card">
           <div class="space-between"><b>${s.name}</b>${(isAdmin() || s.id === currentUser.id) ? `<button class="btn btn-secondary btn-sm" onclick="openStaffModal('${s.id}')">Editar</button>` : ''}</div>
-          <div class="muted small">${s.level || 'Professor'} • ${s.role}</div>
+          <div class="muted small">${s.level || 'Companhia'} • ${roleLabel(s.role)}</div>
         </div>`).join('');
     }
 
     function renderGestaoTurmas() {
       document.getElementById('gestao-turmas-list').innerHTML = appState.turmas.map(t => {
         const cnt = appState.students.filter(a => studentInTurma(a, t.id)).length;
-        return `<div class="card clickable" onclick="openTurmaStudentsModal('${t.id}')"><div class="space-between"><b>${t.nome}</b><span class="badge badge-pink">${cnt} alunos</span></div><div class="muted small">🕒 ${t.horario}</div></div>`;
+        return `
+          <div class="card">
+            <div class="space-between">
+              <div class="clickable" style="flex:1;" onclick="openTurmaStudentsModal('${t.id}')">
+                <b>${t.nome}</b>
+                <div class="muted small">🕒 ${t.horario} • ${cnt} aluno${cnt === 1 ? '' : 's'}</div>
+              </div>
+              <div class="row">
+                <button class="btn btn-secondary btn-sm" onclick="openTurmaModal('${t.id}')">Editar</button>
+                <button class="btn btn-red btn-sm" onclick="deleteTurma('${t.id}')">X</button>
+              </div>
+            </div>
+          </div>`;
       }).join('');
+    }
+
+    function openTurmaModal(id = '') {
+      const t = appState.turmas.find(x => x.id === id);
+      document.getElementById('tm-id').value = id;
+      document.getElementById('tm-title').textContent = t ? 'Editar Turma / Grupo' : 'Nova Turma / Grupo';
+      document.getElementById('tm-nome').value = t ? t.nome : '';
+      document.getElementById('tm-horario').value = t ? t.horario : '';
+      openModal('turma-modal');
+    }
+
+    function saveTurma() {
+      const id = document.getElementById('tm-id').value;
+      const nome = document.getElementById('tm-nome').value.trim();
+      const horario = document.getElementById('tm-horario').value.trim() || 'A definir';
+      if (!nome) return showToast('Informe o nome da turma ou grupo.', true);
+
+      if (id) {
+        const idx = appState.turmas.findIndex(x => x.id === id);
+        if (idx !== -1) appState.turmas[idx] = { ...appState.turmas[idx], nome, horario };
+      } else {
+        appState.turmas.push({ id: 'd' + Date.now(), nome, horario });
+      }
+
+      saveState();
+      initSelects();
+      closeModal('turma-modal');
+      renderGestaoTurmas();
+      renderMural();
+      showToast('Turma / grupo salvo!');
+    }
+
+    function deleteTurma(id) {
+      if (appState.turmas.length <= 1) return showToast('Mantenha pelo menos 1 turma.', true);
+      if (!confirm('Excluir esta turma/grupo? Os alunos continuam cadastrados.')) return;
+      appState.turmas = appState.turmas.filter(x => x.id !== id);
+      appState.students.forEach(a => {
+        const restantes = getStudentTurmas(a).filter(tid => tid !== id);
+        a.turmas = restantes;
+        a.turma = restantes[0] || '';
+        a.updatedAt = Date.now();
+      });
+      saveState();
+      initSelects();
+      renderGestaoTurmas();
+      renderMural();
+      showToast('Turma / grupo removido.');
     }
 
     function renderConfig() {
@@ -1240,7 +1331,8 @@
       const s = appState.staff.find(x => x.id === id);
       document.getElementById('stf-id').value = id; document.getElementById('stf-name').value = s ? s.name : '';
       document.getElementById('stf-user').value = s ? s.user : ''; document.getElementById('stf-pass').value = s ? s.pass : '123456';
-      document.getElementById('stf-role').value = s ? s.role : 'professor'; document.getElementById('stf-nasc').value = s ? s.nascimento : '';
+      document.getElementById('stf-role').value = (s && s.role === 'instrutor') ? 'instrutor' : 'professor';
+      document.getElementById('stf-nasc').value = s ? s.nascimento : '';
       document.getElementById('stf-level').value = s ? (s.level || 'Companhia') : 'Companhia';
       document.getElementById('stf-years').value = s ? (s.years || 0) : 0;
       openModal('staff-modal');
@@ -1248,10 +1340,14 @@
 
     function saveStaff() {
       const id = document.getElementById('stf-id').value;
+      const roleVal = document.getElementById('stf-role').value === 'instrutor' ? 'instrutor' : 'professor';
       const obj = {
-        name: document.getElementById('stf-name').value.trim(), user: document.getElementById('stf-user').value.trim().toLowerCase(),
-        pass: document.getElementById('stf-pass').value || '123456', role: document.getElementById('stf-role').value,
-        nascimento: document.getElementById('stf-nasc').value.trim(), level: document.getElementById('stf-level').value,
+        name: document.getElementById('stf-name').value.trim(),
+        user: document.getElementById('stf-user').value.trim().toLowerCase(),
+        pass: document.getElementById('stf-pass').value || '123456',
+        role: roleVal,
+        nascimento: document.getElementById('stf-nasc').value.trim(),
+        level: document.getElementById('stf-level').value,
         years: parseInt(document.getElementById('stf-years').value) || 0
       };
       if (id) { const idx = appState.staff.findIndex(x => x.id === id); appState.staff[idx] = { ...appState.staff[idx], ...obj }; }
