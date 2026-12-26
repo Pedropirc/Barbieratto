@@ -1,0 +1,1255 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Barbieratto - Chamada &amp; Gestão de Dança</title>
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#be185d" />
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="apple-touch-icon" href="icon.svg" />
+  <style>
+    :root {
+      --bg: #0c0a10;
+      --card: #17131f;
+      --card-2: #211b2c;
+      --border: #332944;
+      --text: #f7f4fb;
+      --muted: #b0a6c2;
+      --accent: #be185d;
+      --accent-2: #9d174d;
+      --green: #16a34a;
+      --red: #dc2626;
+      --yellow: #eab308;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; padding-bottom: 84px; }
+    .hidden { display: none !important; }
+    .container { max-width: 720px; margin: 0 auto; padding: 14px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 14px; margin-bottom: 12px; }
+    .card-2 { background: var(--card-2); border: 1px solid var(--border); border-radius: 12px; padding: 12px; margin-bottom: 10px; }
+    h1, h2, h3 { font-weight: 700; }
+    h2 { font-size: 1.05rem; margin-bottom: 8px; }
+    .muted { color: var(--muted); font-size: 0.84rem; }
+    .small { font-size: 0.78rem; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      background: var(--accent); color: #fff; border: none; border-radius: 10px;
+      padding: 9px 14px; font-size: 0.88rem; font-weight: 600; cursor: pointer;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn-secondary { background: #2b2438; color: var(--text); border: 1px solid var(--border); }
+    .btn-green { background: var(--green); }
+    .btn-red { background: var(--red); }
+    .btn-sm { padding: 6px 10px; font-size: 0.78rem; border-radius: 8px; }
+    .btn-block { width: 100%; }
+    input, select, textarea {
+      width: 100%; background: #100d17; color: var(--text);
+      border: 1px solid var(--border); border-radius: 10px;
+      padding: 10px 12px; font-size: 0.9rem; margin-top: 4px; margin-bottom: 10px;
+    }
+    label { font-size: 0.8rem; color: var(--muted); display: block; }
+    .row { display: flex; gap: 8px; align-items: center; }
+    .row-wrap { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .space-between { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    @media (max-width: 480px) { .grid-2 { grid-template-columns: 1fr; } }
+
+    .topbar {
+      position: sticky; top: 0; z-index: 20; background: rgba(12,10,16,0.92);
+      backdrop-filter: blur(8px); border-bottom: 1px solid var(--border); padding: 10px 14px;
+    }
+    .logo-badge {
+      width: 38px; height: 38px; border-radius: 12px; background: linear-gradient(135deg, #be185d, #581c87);
+      display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 0.95rem;
+      flex-shrink: 0;
+    }
+
+    .bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 30;
+      background: #14101c; border-top: 1px solid var(--border);
+      display: flex; justify-content: space-around; padding: 8px 4px;
+    }
+    .nav-btn {
+      background: none; border: none; color: var(--muted); font-size: 0.72rem;
+      display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer; padding: 4px 10px;
+    }
+    .nav-btn.active { color: #f472b6; font-weight: 700; }
+
+    .news-banner {
+      background: linear-gradient(135deg, #4c0519, #2e1065);
+      border: 1px solid #831843; border-radius: 12px; padding: 12px; margin-bottom: 12px;
+      font-size: 0.88rem; min-height: 52px; display: flex; align-items: center;
+    }
+
+    .badge {
+      display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.72rem; font-weight: 600;
+      background: #2b2438; color: #f3e8ff;
+    }
+    .badge-pink { background: #831843; color: #fce7f3; }
+    .badge-green { background: #14532d; color: #dcfce7; }
+    .badge-red { background: #7f1d1d; color: #fee2e2; }
+    .badge-yellow { background: #713f12; color: #fef9c3; }
+
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 100; background: rgba(0,0,0,0.75);
+      display: flex; align-items: center; justify-content: center; padding: 14px;
+    }
+    .modal {
+      background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+      width: 100%; max-width: 500px; max-height: 90vh; overflow-y: auto; padding: 16px;
+    }
+
+    .toast {
+      position: fixed; top: 16px; left: 50%; transform: translateX(-50%); z-index: 200;
+      background: #16a34a; color: #fff; padding: 10px 16px; border-radius: 12px;
+      font-size: 0.86rem; font-weight: 600; box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+      max-width: 92vw; text-align: center;
+    }
+    .toast.error { background: #dc2626; }
+    .clickable { cursor: pointer; transition: border-color 0.15s; }
+    .clickable:hover { border-color: #be185d; }
+    .progress-track { width: 100%; height: 8px; background: #2b2438; border-radius: 999px; overflow: hidden; margin-top: 6px; }
+    .progress-fill { height: 100%; background: linear-gradient(90deg, #be185d, #ec4899); }
+    .tab-pills { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+    .pill {
+      background: #251f31; border: 1px solid var(--border); color: var(--muted);
+      padding: 7px 12px; border-radius: 999px; font-size: 0.8rem; font-weight: 600; cursor: pointer;
+    }
+    .pill.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .switch-row { display: flex; align-items: center; gap: 10px; margin: 10px 0; cursor: pointer; }
+    .switch-row input[type="checkbox"] { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
+
+    .turmas-checklist {
+      background: #100d17; border: 1px solid var(--border); border-radius: 10px;
+      padding: 8px 10px; margin-top: 4px; margin-bottom: 10px; display: flex; flex-direction: column; gap: 6px;
+    }
+    .turma-check-item {
+      display: flex; align-items: center; gap: 10px; font-size: 0.86rem; color: var(--text);
+      padding: 4px 2px; cursor: pointer;
+    }
+    .turma-check-item input[type="checkbox"] { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); flex-shrink: 0; }
+  </style>
+</head>
+<body>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <!-- LOGIN VIEW -->
+  <div id="login-view" class="container" style="max-width:440px; padding-top:28px;">
+    <div style="text-align:center; margin-bottom:18px;">
+      <div class="logo-badge" style="width:60px; height:60px; font-size:1.35rem; margin:0 auto 10px;">BB</div>
+      <h1 style="font-size:1.35rem;">Barbieratto</h1>
+      <p class="muted">Chamada &amp; Gestão de Aulas de Dança</p>
+    </div>
+
+    <div id="login-news" class="news-banner">Carregando avisos...</div>
+
+    <div class="card">
+      <h2>Entrar</h2>
+      <label>Usuário</label>
+      <input type="text" id="login-user" placeholder="Seu usuário" autocomplete="username" />
+      <label>Senha</label>
+      <input type="password" id="login-pass" placeholder="Sua senha" autocomplete="current-password" />
+      <button class="btn btn-block" onclick="handleLogin()">Entrar</button>
+      <button class="btn btn-secondary btn-block" style="margin-top:8px;" onclick="openRegisterModal()">Primeiro acesso? Criar conta de aluno</button>
+    </div>
+  </div>
+
+  <!-- APP VIEW -->
+  <div id="app-view" class="hidden">
+    <div class="topbar">
+      <div class="space-between" style="max-width:720px; margin:0 auto;">
+        <div class="row">
+          <div class="logo-badge">BB</div>
+          <div>
+            <div class="row" style="gap:6px;">
+              <span style="font-weight:700; font-size:0.95rem;">Barbieratto</span>
+              <span id="sync-badge" class="badge badge-yellow">Conectando...</span>
+            </div>
+            <div id="user-subtitle" class="muted small"></div>
+          </div>
+        </div>
+        <div class="row">
+          <button class="btn btn-secondary btn-sm" onclick="pullFromFirebase(true)">↻</button>
+          <button class="btn btn-secondary btn-sm" onclick="handleLogout()">Sair</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="container">
+      <!-- MURAL -->
+      <section id="tab-mural">
+        <div id="student-self-btn-wrap" class="hidden" style="margin-bottom:12px;">
+          <button class="btn btn-block" onclick="openStudentProfileModal()">✏️ Meus Dados / Editar Perfil</button>
+        </div>
+
+        <div class="card">
+          <h2>🎂 Aniversariantes do Mês</h2>
+          <div id="birthdays-list"></div>
+        </div>
+
+        <div class="card">
+          <h2>📅 Horários das Turmas</h2>
+          <p class="muted small" style="margin-bottom:8px;">Toque em uma turma para ver os alunos.</p>
+          <div id="mural-turmas-list"></div>
+        </div>
+
+        <div class="card">
+          <div class="space-between" style="margin-bottom:8px;">
+            <h2 style="margin:0;">📢 Avisos</h2>
+            <button id="btn-add-notice" class="btn btn-sm hidden" onclick="openNoticeModal()">+ Aviso</button>
+          </div>
+          <div id="notices-list"></div>
+        </div>
+      </section>
+
+      <!-- CHAMADA -->
+      <section id="tab-chamada" class="hidden">
+        <div class="card">
+          <h2>Chamada da Aula</h2>
+          <label>Data</label>
+          <input type="date" id="att-date" onchange="renderChamada()" />
+          <div id="staff-att-controls">
+            <label>Turma</label>
+            <select id="att-turma" onchange="renderChamada()"></select>
+            <label>Buscar aluno</label>
+            <input type="text" id="att-search" placeholder="Nome do aluno..." oninput="renderChamada()" />
+            <div class="row-wrap">
+              <button class="btn btn-green btn-sm" onclick="markAllPresent(true)">Marcar todos Presente</button>
+              <button class="btn btn-secondary btn-sm" onclick="markAllPresent(false)">Desmarcar todos</button>
+              <button class="btn btn-green btn-sm" onclick="shareAttendanceWhatsApp()">WhatsApp</button>
+              <button class="btn btn-sm" onclick="window.print()">Imprimir</button>
+            </div>
+          </div>
+        </div>
+        <div id="chamada-list"></div>
+      </section>
+
+      <!-- FREQUÊNCIA / NÍVEL -->
+      <section id="tab-frequencia" class="hidden">
+        <div id="staff-freq-config" class="card hidden">
+          <h2>Metas de Frequência</h2>
+          <div class="grid-2">
+            <div>
+              <label>Meta destaque / módulo (aulas)</label>
+              <input type="number" id="cfg-module-goal" min="1" onchange="saveFreqGoals()" />
+            </div>
+            <div>
+              <label>Meta apresentação / nível (aulas)</label>
+              <input type="number" id="cfg-stage-goal" min="1" onchange="saveFreqGoals()" />
+            </div>
+          </div>
+          <button class="btn btn-block" onclick="openFreqListModal()">📋 Lista de Aptos / Destaque</button>
+        </div>
+        <div id="frequencia-list"></div>
+      </section>
+
+      <!-- EVENTOS -->
+      <section id="tab-eventos" class="hidden">
+        <div class="space-between" style="margin-bottom:10px;">
+          <h2 style="margin:0;">🎭 Mostras &amp; Eventos</h2>
+          <button id="btn-add-event" class="btn btn-sm hidden" onclick="openEventModal()">+ Evento</button>
+        </div>
+        <div id="events-list"></div>
+      </section>
+
+      <!-- EQUIPE / GESTÃO -->
+      <section id="tab-gestao" class="hidden">
+        <div class="tab-pills">
+          <button class="pill active" onclick="setGestaoSub('alunos', this)">Alunos</button>
+          <button class="pill" onclick="setGestaoSub('equipe', this)">Equipe</button>
+          <button class="pill" onclick="setGestaoSub('turmas', this)">Turmas</button>
+          <button class="pill" onclick="setGestaoSub('config', this)">Config / Backup</button>
+        </div>
+
+        <div id="gestao-alunos">
+          <div class="space-between" style="margin-bottom:8px;">
+            <span id="alunos-count" class="muted"></span>
+            <button class="btn btn-sm" onclick="openStudentModal()">+ Aluno</button>
+          </div>
+          <input type="text" id="gestao-student-search" placeholder="Buscar aluno..." oninput="renderGestaoAlunos()" />
+          <div id="gestao-alunos-list"></div>
+        </div>
+
+        <div id="gestao-equipe" class="hidden">
+          <div class="space-between" style="margin-bottom:8px;">
+            <span class="muted">Direção e Professores</span>
+            <button id="btn-add-staff" class="btn btn-sm hidden" onclick="openStaffModal()">+ Equipe</button>
+          </div>
+          <div id="gestao-equipe-list"></div>
+        </div>
+
+        <div id="gestao-turmas" class="hidden">
+          <div id="gestao-turmas-list"></div>
+        </div>
+
+        <div id="gestao-config" class="hidden">
+          <div class="card-2" style="margin-bottom:12px;">
+            <span id="last-backup-label" class="badge badge-yellow">Último backup: nunca</span>
+          </div>
+
+          <div class="card">
+            <h2>📍 Geolocalização (Cerca Virtual)</h2>
+            <p class="muted small">Exija que o aluno esteja no estúdio para marcar Presente. <b>Justificar falta</b> continua livre.</p>
+            <label class="switch-row">
+              <input type="checkbox" id="cfg-geo-enabled" onchange="saveGeoConfig()" />
+              <span>Ativar trava GPS</span>
+            </label>
+            <label>Latitude do estúdio</label>
+            <input type="text" id="cfg-geo-lat" placeholder="-20.08..." onchange="saveGeoConfig()" />
+            <label>Longitude do estúdio</label>
+            <input type="text" id="cfg-geo-lng" placeholder="-47.42..." onchange="saveGeoConfig()" />
+            <label>Raio de tolerância (metros)</label>
+            <input type="number" id="cfg-geo-radius" min="20" max="1000" value="100" onchange="saveGeoConfig()" />
+            <button class="btn btn-block" onclick="fillCurrentLocation()">📍 Usar minha localização atual</button>
+            <div id="geo-status" class="small" style="margin-top:8px;"></div>
+          </div>
+
+          <div class="card">
+            <h2>💾 Backup dos Dados (.JSON)</h2>
+            <div class="row-wrap">
+              <button class="btn" onclick="exportBackup()">Exportar Backup</button>
+              <label class="btn btn-secondary" style="margin:0; cursor:pointer;">
+                Importar Backup
+                <input type="file" accept=".json" style="display:none;" onchange="importBackup(event)" />
+              </label>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <nav class="bottom-nav">
+      <button class="nav-btn active" data-tab="mural" onclick="switchTab('mural')"><span>🏠</span><span>Mural</span></button>
+      <button class="nav-btn" data-tab="chamada" onclick="switchTab('chamada')"><span>✅</span><span>Chamada</span></button>
+      <button class="nav-btn" data-tab="frequencia" onclick="switchTab('frequencia')"><span>🩰</span><span>Freq.</span></button>
+      <button class="nav-btn" data-tab="eventos" onclick="switchTab('eventos')"><span>🎭</span><span>Eventos</span></button>
+      <button id="nav-gestao-btn" class="nav-btn hidden" data-tab="gestao" onclick="switchTab('gestao')"><span>⚙️</span><span>Gestão</span></button>
+    </nav>
+  </div>
+
+  <!-- MODALS -->
+  <div id="register-modal" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="space-between" style="margin-bottom:10px;">
+        <h2>Cadastro de Aluno</h2>
+        <button class="btn btn-secondary btn-sm" onclick="closeModal('register-modal')">X</button>
+      </div>
+      <label>Nome completo</label><input id="reg-name" />
+      <label>Usuário (login)</label><input id="reg-user" />
+      <label>Senha</label><input id="reg-pass" type="password" />
+      <label>Data de nascimento (DD/MM/AAAA)</label><input id="reg-nasc" placeholder="15/06/2015" />
+      <label>Turmas semanais (pode marcar 2 ou mais)</label>
+      <div id="reg-turmas-box" class="turmas-checklist"></div>
+      <div class="grid-2">
+        <div><label>Calçado / Sapatilha</label><input id="reg-calcado" placeholder="Ex: 35, 37" /></div>
+        <div><label>Figurino / Tam.</label><input id="reg-figurino" placeholder="Ex: P, M, Infantil 8" /></div>
+      </div>
+      <button class="btn btn-block" onclick="submitRegister()">Criar Conta</button>
+    </div>
+  </div>
+
+  <div id="student-profile-modal" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="space-between" style="margin-bottom:10px;">
+        <h2>Meus Dados</h2>
+        <button class="btn btn-secondary btn-sm" onclick="closeModal('student-profile-modal')">X</button>
+      </div>
+      <label>Nome</label><input id="sp-name" />
+      <label>Nova senha (deixe vazio p/ manter)</label><input id="sp-pass" type="password" />
+      <label>Data de nascimento (DD/MM/AAAA)</label><input id="sp-nasc" />
+      <div class="grid-2">
+        <div><label>Calçado / Sapatilha</label><input id="sp-calcado" /></div>
+        <div><label>Figurino / Tam.</label><input id="sp-figurino" /></div>
+      </div>
+      <p class="muted small" style="margin-bottom:10px;">Nível e turmas são alterados apenas pela equipe.</p>
+      <button class="btn btn-block" onclick="saveStudentProfile()">Salvar Alterações</button>
+    </div>
+  </div>
+
+  <div id="student-modal" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="space-between" style="margin-bottom:10px;">
+        <h2 id="sm-title">Aluno</h2>
+        <button class="btn btn-secondary btn-sm" onclick="closeModal('student-modal')">X</button>
+      </div>
+      <input type="hidden" id="sm-id" />
+      <label>Nome</label><input id="sm-name" />
+      <div class="grid-2">
+        <div><label>Usuário</label><input id="sm-user" /></div>
+        <div><label>Senha</label><input id="sm-pass" placeholder="Padrão: 123456" /></div>
+      </div>
+      <div class="grid-2">
+        <div><label>Nascimento (DD/MM/AAAA)</label><input id="sm-nasc" /></div>
+        <div><label>Nível</label><select id="sm-level"></select></div>
+      </div>
+      <label>Turmas semanais (pode marcar 2 ou mais)</label>
+      <div id="sm-turmas-box" class="turmas-checklist"></div>
+      <div class="grid-2">
+        <div><label>Calçado / Sapatilha</label><input id="sm-calcado" /></div>
+        <div><label>Figurino / Tam.</label><input id="sm-figurino" /></div>
+      </div>
+      <button class="btn btn-block" onclick="saveStudent()">Salvar Aluno</button>
+    </div>
+  </div>
+
+  <div id="turma-students-modal" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="space-between" style="margin-bottom:10px;">
+        <h2 id="tsm-title">Alunos da Turma</h2>
+        <button class="btn btn-secondary btn-sm" onclick="closeModal('turma-students-modal')">X</button>
+      </div>
+      <div id="tsm-list"></div>
+    </div>
+  </div>
+
+  <div id="freq-list-modal" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="space-between" style="margin-bottom:10px;">
+        <h2>Aptos / Destaque de Frequência</h2>
+        <button class="btn btn-secondary btn-sm" onclick="closeModal('freq-list-modal')">X</button>
+      </div>
+      <div id="freq-modal-content" style="margin-bottom:12px;"></div>
+      <button class="btn btn-green btn-block" onclick="copyFreqList()">Copiar p/ WhatsApp</button>
+    </div>
+  </div>
+
+  <div id="event-modal" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="space-between" style="margin-bottom:10px;">
+        <h2>Nova Mostra / Evento</h2>
+        <button class="btn btn-secondary btn-sm" onclick="closeModal('event-modal')">X</button>
+      </div>
+      <label>Título</label><input id="ev-title" />
+      <label>Data (DD/MM/AAAA)</label><input id="ev-date" placeholder="15/12/2027" />
+      <label>Local</label><input id="ev-local" />
+      <label>Tipo</label><select id="ev-type"><option>Apresentação</option><option>Festival</option><option>Workshop</option><option>Ensaio Geral</option></select>
+      <button class="btn btn-block" onclick="saveEvent()">Salvar Evento</button>
+    </div>
+  </div>
+
+  <div id="event-reg-modal" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="space-between" style="margin-bottom:10px;">
+        <h2 id="erm-title">Gerenciar Inscritos</h2>
+        <button class="btn btn-secondary btn-sm" onclick="closeModal('event-reg-modal')">X</button>
+      </div>
+      <input type="text" id="erm-search" placeholder="Buscar aluno ou professor..." oninput="renderEventRegList()" />
+      <div id="erm-list"></div>
+    </div>
+  </div>
+
+  <div id="notice-modal" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="space-between" style="margin-bottom:10px;">
+        <h2>Novo Aviso</h2>
+        <button class="btn btn-secondary btn-sm" onclick="closeModal('notice-modal')">X</button>
+      </div>
+      <label>Texto do aviso</label><textarea id="nt-text" rows="3"></textarea>
+      <button class="btn btn-block" onclick="saveNotice()">Publicar Aviso</button>
+    </div>
+  </div>
+
+  <div id="staff-modal" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="space-between" style="margin-bottom:10px;">
+        <h2>Membro da Equipe</h2>
+        <button class="btn btn-secondary btn-sm" onclick="closeModal('staff-modal')">X</button>
+      </div>
+      <input type="hidden" id="stf-id" />
+      <label>Nome</label><input id="stf-name" />
+      <div class="grid-2">
+        <div><label>Usuário</label><input id="stf-user" /></div>
+        <div><label>Senha</label><input id="stf-pass" /></div>
+      </div>
+      <div class="grid-2">
+        <div><label>Cargo</label><select id="stf-role"><option value="professor">Professor</option><option value="admin">Direção / Admin</option></select></div>
+        <div><label>Nascimento (DD/MM/AAAA)</label><input id="stf-nasc" /></div>
+      </div>
+      <div class="grid-2">
+        <div><label>Especialidade / Nível</label><select id="stf-level"></select></div>
+        <div><label>Tempo de casa (anos)</label><input id="stf-years" type="number" min="0" max="50" /></div>
+      </div>
+      <button class="btn btn-block" onclick="saveStaff()">Salvar</button>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'barbieratto_danca_v1';
+    const FIREBASE_DB_URL = 'https://ct-rifaina-jv-default-rtdb.firebaseio.com';
+    const FIREBASE_PATH = '/barbieratto_danca_v1.json';
+
+    const LEVELS = ['Iniciante', 'Básico', 'Intermediário', 'Avançado', 'Companhia'];
+
+    const seedData = () => ({
+      updatedAt: 0,
+      deletedStudentIds: [],
+      config: {
+        classesPerModule: 20,
+        classesPerStage: 60,
+        geoEnabled: false,
+        geoLat: '',
+        geoLng: '',
+        geoRadius: 100,
+        lastBackup: null
+      },
+      turmas: [
+        { id: 'd1', nome: 'Ballet Clássico Infantil', horario: 'Seg/Qua 17:30' },
+        { id: 'd2', nome: 'Jazz Dance', horario: 'Seg/Qua 18:30' },
+        { id: 'd3', nome: 'Dança Contemporânea', horario: 'Ter/Qui 18:00' },
+        { id: 'd4', nome: 'Urban Dance', horario: 'Ter/Qui 19:00' },
+        { id: 'd5', nome: 'Ensaio de Mostra', horario: 'Sáb 09:00' }
+      ],
+      staff: [
+        { id: 's1', name: 'Direção Barbieratto', user: 'admin', pass: '123456', role: 'admin', level: 'Companhia', years: 5, nascimento: '01/01/1990' }
+      ],
+      students: [],
+      notices: [
+        { id: 'n1', text: 'Bem-vindo ao app de chamada da Barbieratto!' }
+      ],
+      events: []
+    });
+
+    function getStudentTurmas(student) {
+      if (!student) return [];
+      if (Array.isArray(student.turmas) && student.turmas.length) {
+        return [...new Set(student.turmas.filter(Boolean))];
+      }
+      if (student.turma) return [student.turma];
+      return [];
+    }
+
+    function studentInTurma(student, turmaId) {
+      return getStudentTurmas(student).includes(turmaId);
+    }
+
+    function renderTurmasChecklist(containerId, selectedIds = []) {
+      const el = document.getElementById(containerId);
+      if (!el) return;
+      const set = new Set(selectedIds);
+      el.innerHTML = appState.turmas.map(t => `
+        <label class="turma-check-item">
+          <input type="checkbox" value="${t.id}" ${set.has(t.id) ? 'checked' : ''} />
+          <span>${t.nome} <span class="muted small">(${t.horario})</span></span>
+        </label>
+      `).join('');
+    }
+
+    function getCheckedTurmas(containerId) {
+      const el = document.getElementById(containerId);
+      if (!el) return [];
+      return [...el.querySelectorAll('input[type="checkbox"]:checked')].map(i => i.value);
+    }
+
+    function normalizeStudent(a) {
+      const turmas = getStudentTurmas(a);
+      return {
+        ...a,
+        turma: turmas[0] || '',
+        turmas,
+        updatedAt: Number(a.updatedAt || 0),
+        attendance: a.attendance && typeof a.attendance === 'object' ? a.attendance : {},
+        attendanceNotes: a.attendanceNotes && typeof a.attendanceNotes === 'object' ? a.attendanceNotes : {}
+      };
+    }
+
+    function normalizeState(raw) {
+      const base = seedData();
+      if (!raw || typeof raw !== 'object') return base;
+      return {
+        updatedAt: Number(raw.updatedAt || 0),
+        deletedStudentIds: Array.isArray(raw.deletedStudentIds) ? [...new Set(raw.deletedStudentIds)] : [],
+        config: { ...base.config, ...(raw.config || {}) },
+        turmas: Array.isArray(raw.turmas) && raw.turmas.length ? raw.turmas : base.turmas,
+        staff: Array.isArray(raw.staff) && raw.staff.length ? raw.staff : base.staff,
+        students: Array.isArray(raw.students) ? raw.students.map(normalizeStudent) : [],
+        notices: Array.isArray(raw.notices) ? raw.notices : base.notices,
+        events: Array.isArray(raw.events) ? raw.events : base.events
+      };
+    }
+
+    function mergeStates(localState, remoteState) {
+      const local = normalizeState(localState);
+      const remote = normalizeState(remoteState);
+      const deleted = new Set([...local.deletedStudentIds, ...remote.deletedStudentIds]);
+      const byId = new Map();
+      for (const s of remote.students) {
+        if (!deleted.has(s.id)) byId.set(s.id, normalizeStudent(s));
+      }
+      for (const s of local.students) {
+        if (deleted.has(s.id)) { byId.delete(s.id); continue; }
+        const existing = byId.get(s.id);
+        if (!existing || Number(s.updatedAt || 0) >= Number(existing.updatedAt || 0)) {
+          byId.set(s.id, normalizeStudent(s));
+        }
+      }
+      const newest = local.updatedAt >= remote.updatedAt ? local : remote;
+      return {
+        ...newest,
+        updatedAt: Math.max(local.updatedAt, remote.updatedAt),
+        deletedStudentIds: [...deleted],
+        students: [...byId.values()]
+      };
+    }
+
+    let appState = normalizeState(JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null'));
+    let currentUser = null;
+    let newsIndex = 0;
+    let activeEventRegId = null;
+    let pushTimer = null;
+    let isSyncing = false;
+
+    function setSyncBadge(text, cls) {
+      const el = document.getElementById('sync-badge');
+      if (!el) return;
+      el.textContent = text;
+      el.className = 'badge ' + cls;
+    }
+
+    function saveState(skipCloud = false) {
+      appState.updatedAt = Date.now();
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      if (!skipCloud) schedulePushToFirebase();
+    }
+
+    function schedulePushToFirebase() {
+      clearTimeout(pushTimer);
+      setSyncBadge('Salvando...', 'badge-yellow');
+      pushTimer = setTimeout(pushToFirebase, 350);
+    }
+
+    async function pushToFirebase() {
+      if (isSyncing) return;
+      isSyncing = true;
+      try {
+        const res = await fetch(`${FIREBASE_DB_URL}${FIREBASE_PATH}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(appState)
+        });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        setSyncBadge('Nuvem OK', 'badge-green');
+      } catch {
+        setSyncBadge('Offline / cache', 'badge-red');
+      } finally {
+        isSyncing = false;
+      }
+    }
+
+    function refreshActiveTab() {
+      if (!currentUser) return;
+      const active = document.querySelector('.nav-btn.active')?.dataset.tab || 'mural';
+      if (active === 'mural') renderMural();
+      if (active === 'chamada') renderChamada();
+      if (active === 'frequencia') renderFrequencia();
+      if (active === 'eventos') renderEventos();
+      if (active === 'gestao') { renderGestaoAlunos(); renderGestaoEquipe(); renderGestaoTurmas(); renderConfig(); }
+    }
+
+    async function pullFromFirebase(notify = false) {
+      try {
+        const res = await fetch(`${FIREBASE_DB_URL}${FIREBASE_PATH}?t=${Date.now()}`, { cache: 'no-store' });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const remote = await res.json();
+        if (!remote) {
+          await pushToFirebase();
+          if (notify) showToast('Base inicial enviada para a nuvem.');
+          return;
+        }
+        const merged = mergeStates(appState, remote);
+        const changed = JSON.stringify(merged) !== JSON.stringify(appState);
+        appState = merged;
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+        if (changed) {
+          initSelects();
+          refreshActiveTab();
+          await pushToFirebase();
+          if (notify) showToast('Dados sincronizados.');
+        } else if (notify) {
+          showToast('Tudo sincronizado.');
+        }
+        setSyncBadge('Nuvem OK', 'badge-green');
+      } catch {
+        setSyncBadge('Offline / cache', 'badge-red');
+        if (notify) showToast('Sem conexão; usando cache local.', true);
+      }
+    }
+
+    function showToast(msg, isError = false) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.className = 'toast' + (isError ? ' error' : '');
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.add('hidden'), 3200);
+    }
+
+    function isStaff() { return currentUser && (currentUser.role === 'admin' || currentUser.role === 'professor'); }
+    function isAdmin() { return currentUser && currentUser.role === 'admin'; }
+
+    function getMonthBirthdays() {
+      const now = new Date();
+      const curM = now.getMonth() + 1;
+      const curD = now.getDate();
+      const all = [...appState.staff.map(s => ({ ...s, kind: 'Equipe' })), ...appState.students.map(a => ({ ...a, kind: 'Aluno' }))];
+      return all.filter(p => {
+        if (!p.nascimento || !p.nascimento.includes('/')) return false;
+        const [d, m] = p.nascimento.split('/').map(Number);
+        return m === curM;
+      }).map(p => {
+        const [d, m] = p.nascimento.split('/').map(Number);
+        return { ...p, day: d, month: m, isToday: d === curD && m === curM };
+      }).sort((a, b) => a.day - b.day);
+    }
+
+    function getNewsItems() {
+      const items = appState.notices.map(n => `📢 ${n.text}`);
+      appState.events.forEach(e => items.push(`🎭 ${e.title} (${e.date}) • ${e.local}`));
+      getMonthBirthdays().forEach(b => {
+        items.push(b.isToday ? `🎉 Aniversário hoje: ${b.name}` : `🎂 ${String(b.day).padStart(2,'0')}/${String(b.month).padStart(2,'0')}: ${b.name}`);
+      });
+      return items.length ? items : ['Barbieratto - Aulas de Dança'];
+    }
+
+    function rotateNews() {
+      const el = document.getElementById('login-news');
+      const items = getNewsItems();
+      el.textContent = items[newsIndex % items.length];
+      newsIndex++;
+    }
+
+    function initSelects() {
+      const tOpts = appState.turmas.map(t => `<option value="${t.id}">${t.nome} (${t.horario})</option>`).join('');
+      const attTurma = document.getElementById('att-turma');
+      if (attTurma) attTurma.innerHTML = tOpts;
+      const lOpts = LEVELS.map(l => `<option value="${l}">${l}</option>`).join('');
+      ['sm-level', 'stf-level'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.innerHTML = lOpts;
+      });
+    }
+
+    async function handleLogin() {
+      const u = (document.getElementById('login-user').value || '').trim().toLowerCase();
+      const p = document.getElementById('login-pass').value || '';
+      if (!u || !p) return showToast('Preencha usuário e senha.', true);
+      const findMatch = () => {
+        const st = (appState.staff || []).find(x => x && String(x.user || '').trim().toLowerCase() === u && String(x.pass || '') === p);
+        if (st) return { ...st };
+        const al = (appState.students || []).find(x => x && String(x.user || '').trim().toLowerCase() === u && String(x.pass || '') === p);
+        if (al) return { ...al, role: 'aluno' };
+        return null;
+      };
+      let match = findMatch();
+      if (!match) { await pullFromFirebase(false); match = findMatch(); }
+      if (match) { currentUser = match; enterApp(); pullFromFirebase(false); return; }
+      showToast('Usuário ou senha incorretos.', true);
+    }
+
+    function enterApp() {
+      document.getElementById('login-view').classList.add('hidden');
+      document.getElementById('app-view').classList.remove('hidden');
+      document.getElementById('user-subtitle').textContent = `${currentUser.name} • ${currentUser.role === 'admin' ? 'Direção' : currentUser.role === 'professor' ? 'Professor' : 'Aluno'}`;
+      document.getElementById('nav-gestao-btn').classList.toggle('hidden', !isStaff());
+      document.getElementById('btn-add-notice').classList.toggle('hidden', !isStaff());
+      document.getElementById('btn-add-event').classList.toggle('hidden', !isStaff());
+      document.getElementById('btn-add-staff').classList.toggle('hidden', !isAdmin());
+      document.getElementById('staff-att-controls').classList.toggle('hidden', !isStaff());
+      document.getElementById('staff-freq-config').classList.toggle('hidden', !isStaff());
+      document.getElementById('student-self-btn-wrap').classList.toggle('hidden', isStaff());
+      document.getElementById('att-date').value = new Date().toISOString().split('T')[0];
+      initSelects();
+      switchTab('mural');
+    }
+
+    function handleLogout() {
+      currentUser = null;
+      document.getElementById('app-view').classList.add('hidden');
+      document.getElementById('login-view').classList.remove('hidden');
+    }
+
+    function switchTab(tab) {
+      ['mural','chamada','frequencia','eventos','gestao'].forEach(t => {
+        document.getElementById('tab-' + t).classList.toggle('hidden', t !== tab);
+      });
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+      pullFromFirebase(false);
+      refreshActiveTab();
+    }
+
+    function renderMural() {
+      const bdays = getMonthBirthdays();
+      document.getElementById('birthdays-list').innerHTML = bdays.length
+        ? bdays.map(b => `
+          <div class="card-2 space-between">
+            <div><b>${b.name}</b><div class="muted small">${b.level || 'Aluno'} • ${b.kind}</div></div>
+            <span class="badge ${b.isToday ? 'badge-green' : 'badge-pink'}">${b.isToday ? 'É hoje! 🎉' : `${String(b.day).padStart(2,'0')}/${String(b.month).padStart(2,'0')}`}</span>
+          </div>`).join('')
+        : '<p class="muted small">Nenhum aniversariante este mês.</p>';
+
+      const myTurmas = isStaff() ? [] : getStudentTurmas(appState.students.find(a => a.id === currentUser.id) || currentUser);
+      const visibleTurmas = isStaff() ? appState.turmas : appState.turmas.filter(t => myTurmas.includes(t.id));
+      document.getElementById('mural-turmas-list').innerHTML = visibleTurmas.map(t => {
+        const count = isStaff() ? appState.students.filter(a => studentInTurma(a, t.id)).length : 1;
+        return `
+          <div class="card-2 clickable" onclick="openTurmaStudentsModal('${t.id}')">
+            <div class="space-between">
+              <div><b>${t.nome}</b><div class="muted small">🕒 ${t.horario}</div></div>
+              <span class="badge badge-pink">${count} aluno${count === 1 ? '' : 's'}</span>
+            </div>
+          </div>`;
+      }).join('');
+
+      const nHtml = appState.notices.map(n => `
+        <div class="card-2 space-between">
+          <span>${n.text}</span>
+          ${isStaff() ? `<button class="btn btn-red btn-sm" onclick="deleteNotice('${n.id}')">X</button>` : ''}
+        </div>`).join('');
+      const eHtml = appState.events.map(e => `
+        <div class="card-2 clickable" onclick="switchTab('eventos')">
+          <div class="space-between"><b>🎭 ${e.title}</b><span class="badge badge-pink">${e.type}</span></div>
+          <div class="muted small">${e.date} • ${e.local} • ${(e.inscritos || []).length} inscritos</div>
+        </div>`).join('');
+      document.getElementById('notices-list').innerHTML = (nHtml + eHtml) || '<p class="muted small">Sem avisos.</p>';
+    }
+
+    function openTurmaStudentsModal(turmaId) {
+      const t = appState.turmas.find(x => x.id === turmaId);
+      if (!t) return;
+      document.getElementById('tsm-title').textContent = t.nome;
+      const list = isStaff() ? appState.students.filter(a => studentInTurma(a, turmaId)) : appState.students.filter(a => a.id === currentUser.id);
+      document.getElementById('tsm-list').innerHTML = list.length
+        ? list.map(a => `
+          <div class="card-2">
+            <div class="space-between">
+              <b>${a.name}</b>
+              ${isStaff() ? `<button class="btn btn-secondary btn-sm" onclick="closeModal('turma-students-modal'); openStudentModal('${a.id}')">Editar</button>` : ''}
+            </div>
+            <div class="muted small">Nível: ${a.level || 'Iniciante'} • Calçado: ${a.calcado || '—'} • Figurino: ${a.figurino || '—'}</div>
+          </div>`).join('')
+        : '<p class="muted small">Nenhum aluno nesta turma.</p>';
+      openModal('turma-students-modal');
+    }
+
+    function haversineMeters(lat1, lon1, lat2, lon2) {
+      const R = 6371000, toRad = d => d * Math.PI / 180;
+      const dLat = toRad(lat2 - lat1), dLon = toRad(lon2 - lon1);
+      const a = Math.sin(dLat/2)**2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon/2)**2;
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function renderChamada() {
+      const date = document.getElementById('att-date').value;
+      if (!isStaff()) {
+        const me = appState.students.find(a => a.id === currentUser.id);
+        if (!me) return;
+        const status = (me.attendance || {})[date] || '';
+        const note = (me.attendanceNotes || {})[date] || '';
+        const badge = status === 'P' ? '<span class="badge badge-green">Presente</span>' : status === 'J' ? '<span class="badge badge-yellow">Falta justificada</span>' : '<span class="badge">Sem registro</span>';
+        document.getElementById('chamada-list').innerHTML = `
+          <div class="card">
+            <div class="space-between"><b>${me.name}</b>${badge}</div>
+            <div class="muted small" style="margin:6px 0 10px;">Nível: ${me.level || 'Iniciante'} • Calçado: ${me.calcado || '—'} • Figurino: ${me.figurino || '—'}</div>
+            <div class="row-wrap">
+              <button class="btn btn-green btn-sm" onclick="studentMarkPresent('${me.id}','${date}')">✅ Presente</button>
+              <button class="btn btn-secondary btn-sm" onclick="document.getElementById('just-box').classList.toggle('hidden')">📝 Justificar falta</button>
+            </div>
+            <div id="just-box" class="${status === 'J' ? '' : 'hidden'}" style="margin-top:10px;">
+              <label>Motivo da falta</label>
+              <textarea id="just-note-input" rows="2">${note}</textarea>
+              <button class="btn btn-sm" onclick="studentSaveJust('${me.id}','${date}')">Salvar justificativa</button>
+            </div>
+          </div>`;
+        return;
+      }
+      const turma = document.getElementById('att-turma').value;
+      const q = document.getElementById('att-search').value.toLowerCase();
+      const list = appState.students.filter(a => studentInTurma(a, turma) && a.name.toLowerCase().includes(q));
+      document.getElementById('chamada-list').innerHTML = list.length
+        ? list.map(a => {
+          const st = (a.attendance || {})[date] || '';
+          const note = (a.attendanceNotes || {})[date] || '';
+          return `
+            <div class="card">
+              <div class="space-between">
+                <b>${a.name}</b>
+                <div class="row">
+                  <button class="btn btn-sm ${st === 'P' ? 'btn-green' : 'btn-secondary'}" onclick="setAtt('${a.id}','${date}','P')">P</button>
+                  <button class="btn btn-sm ${st === 'F' ? 'btn-red' : 'btn-secondary'}" onclick="setAtt('${a.id}','${date}','F')">F</button>
+                  <button class="btn btn-sm ${st === 'J' ? '' : 'btn-secondary'}" onclick="setAtt('${a.id}','${date}','J')">J</button>
+                </div>
+              </div>
+              <div class="muted small">Nível: ${a.level || 'Iniciante'}</div>
+              ${note ? `<div class="small" style="color:#fde047; margin-top:4px;">Justificativa: ${note}</div>` : ''}
+            </div>`;
+        }).join('')
+        : '<p class="muted small">Nenhum aluno nesta turma.</p>';
+    }
+
+    function studentMarkPresent(studentId, date) {
+      const cfg = appState.config;
+      if (cfg.geoEnabled && cfg.geoLat && cfg.geoLng && navigator.geolocation) {
+        showToast('Verificando localização...');
+        navigator.geolocation.getCurrentPosition(pos => {
+          const dist = Math.round(haversineMeters(pos.coords.latitude, pos.coords.longitude, parseFloat(cfg.geoLat), parseFloat(cfg.geoLng)));
+          const maxR = parseFloat(cfg.geoRadius) || 100;
+          if (dist > maxR) showToast(`Você está a ${dist}m do estúdio (limite: ${maxR}m).`, true);
+          else { setAtt(studentId, date, 'P'); showToast(`Presença confirmada! (${dist}m)`); }
+        }, () => showToast('Não foi possível obter o GPS.', true), { enableHighAccuracy: true, timeout: 10000 });
+        return;
+      }
+      setAtt(studentId, date, 'P');
+      showToast('Presença registrada!');
+    }
+
+    function studentSaveJust(studentId, date) {
+      const a = appState.students.find(x => x.id === studentId);
+      if (!a) return;
+      a.attendance = a.attendance || {}; a.attendanceNotes = a.attendanceNotes || {};
+      a.attendance[date] = 'J';
+      a.attendanceNotes[date] = document.getElementById('just-note-input').value.trim();
+      a.updatedAt = Date.now();
+      saveState(); renderChamada(); showToast('Justificativa salva!');
+    }
+
+    function setAtt(id, date, status) {
+      const a = appState.students.find(x => x.id === id);
+      if (!a) return;
+      a.attendance = a.attendance || {}; a.attendance[date] = status; a.updatedAt = Date.now();
+      saveState(); renderChamada();
+    }
+
+    function markAllPresent(flag) {
+      const date = document.getElementById('att-date').value, turma = document.getElementById('att-turma').value, now = Date.now();
+      appState.students.filter(a => studentInTurma(a, turma)).forEach(a => {
+        a.attendance = a.attendance || {};
+        if (flag) a.attendance[date] = 'P'; else delete a.attendance[date];
+        a.updatedAt = now;
+      });
+      saveState(); renderChamada();
+    }
+
+    function shareAttendanceWhatsApp() {
+      const date = document.getElementById('att-date').value, turmaId = document.getElementById('att-turma').value;
+      const t = appState.turmas.find(x => x.id === turmaId);
+      const lines = appState.students.filter(a => studentInTurma(a, turmaId)).map(a => `- ${a.name}: ${(a.attendance || {})[date] || '—'}`).join('\n');
+      window.open(`https://wa.me/?text=${encodeURIComponent(`Chamada Barbieratto - ${t ? t.nome : ''} (${date})\n${lines}`)}`, '_blank');
+    }
+
+    function countPresences(student) { return Object.values(student.attendance || {}).filter(v => v === 'P').length; }
+
+    function saveFreqGoals() {
+      appState.config.classesPerModule = Math.max(1, parseInt(document.getElementById('cfg-module-goal').value) || 20);
+      appState.config.classesPerStage = Math.max(1, parseInt(document.getElementById('cfg-stage-goal').value) || 60);
+      saveState(); renderFrequencia(); showToast('Metas atualizadas!');
+    }
+
+    function renderFrequencia() {
+      const mGoal = appState.config.classesPerModule || 20, sGoal = appState.config.classesPerStage || 60;
+      document.getElementById('cfg-module-goal').value = mGoal;
+      document.getElementById('cfg-stage-goal').value = sGoal;
+      const list = isStaff() ? appState.students : appState.students.filter(a => a.id === currentUser.id);
+      document.getElementById('frequencia-list').innerHTML = list.map(a => {
+        const pres = countPresences(a), pct = Math.min(100, Math.round((pres / sGoal) * 100));
+        return `
+          <div class="card">
+            <div class="space-between"><b>${a.name}</b><span class="badge ${pres >= sGoal ? 'badge-green' : pres >= mGoal ? 'badge-pink' : ''}">${pres}/${sGoal} aulas</span></div>
+            <div class="muted small" style="margin-top:4px;">Nível: ${a.level || 'Iniciante'} • Presenças: ${pres}</div>
+            <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
+          </div>`;
+      }).join('');
+    }
+
+    function openFreqListModal() {
+      const mGoal = appState.config.classesPerModule || 20, sGoal = appState.config.classesPerStage || 60;
+      const aptos = appState.students.filter(a => countPresences(a) >= mGoal || countPresences(a) >= sGoal);
+      document.getElementById('freq-modal-content').innerHTML = aptos.length
+        ? aptos.map(a => `<div class="card-2"><b>${a.name}</b> — ${a.level || 'Iniciante'} (${countPresences(a)} aulas)</div>`).join('')
+        : '<p class="muted small">Nenhum aluno atingiu a meta ainda.</p>';
+      openModal('freq-list-modal');
+    }
+
+    function copyFreqList() {
+      navigator.clipboard?.writeText(document.getElementById('freq-modal-content').innerText).then(() => showToast('Lista copiada!')).catch(() => {});
+    }
+
+    function renderEventos() {
+      document.getElementById('events-list').innerHTML = appState.events.map(e => {
+        const enrolled = e.inscritos || [], amI = enrolled.includes(currentUser.id);
+        return `
+          <div class="card">
+            <div class="space-between"><b>🎭 ${e.title}</b><span class="badge badge-pink">${e.type}</span></div>
+            <div class="muted small" style="margin:4px 0 10px;">${e.date} • ${e.local} • ${enrolled.length} inscrito(s)</div>
+            <div class="row-wrap">
+              <button class="btn btn-sm ${amI ? 'btn-red' : 'btn-green'}" onclick="toggleEventSelf('${e.id}')">${amI ? 'Cancelar inscrição' : 'Quero participar'}</button>
+              ${isStaff() ? `<button class="btn btn-secondary btn-sm" onclick="openEventRegModal('${e.id}')">Gerenciar Inscritos</button>` : ''}
+              ${isStaff() ? `<button class="btn btn-red btn-sm" onclick="deleteEvent('${e.id}')">Excluir</button>` : ''}
+            </div>
+          </div>`;
+      }).join('') || '<p class="muted small">Nenhum evento cadastrado.</p>';
+    }
+
+    function toggleEventSelf(evId) {
+      const e = appState.events.find(x => x.id === evId); if (!e) return;
+      e.inscritos = e.inscritos || [];
+      e.inscritos = e.inscritos.includes(currentUser.id) ? e.inscritos.filter(id => id !== currentUser.id) : [...e.inscritos, currentUser.id];
+      saveState(); renderEventos();
+    }
+
+    function openEventRegModal(evId) {
+      activeEventRegId = evId;
+      document.getElementById('erm-title').textContent = `Inscritos: ${appState.events.find(x => x.id === evId).title}`;
+      document.getElementById('erm-search').value = '';
+      renderEventRegList(); openModal('event-reg-modal');
+    }
+
+    function renderEventRegList() {
+      const e = appState.events.find(x => x.id === activeEventRegId);
+      const q = document.getElementById('erm-search').value.toLowerCase();
+      document.getElementById('erm-list').innerHTML = [...appState.staff, ...appState.students].filter(p => p.name.toLowerCase().includes(q)).map(p => {
+        const on = (e.inscritos || []).includes(p.id);
+        return `<div class="card-2 space-between"><span><b>${p.name}</b></span><button class="btn btn-sm ${on ? 'btn-red' : 'btn-green'}" onclick="toggleEventPerson('${p.id}')">${on ? 'Remover' : 'Adicionar'}</button></div>`;
+      }).join('');
+    }
+
+    function toggleEventPerson(pid) {
+      const e = appState.events.find(x => x.id === activeEventRegId);
+      e.inscritos = e.inscritos || [];
+      e.inscritos = e.inscritos.includes(pid) ? e.inscritos.filter(id => id !== pid) : [...e.inscritos, pid];
+      saveState(); renderEventRegList(); renderEventos();
+    }
+
+    function deleteEvent(id) { appState.events = appState.events.filter(x => x.id !== id); saveState(); renderEventos(); }
+
+    function setGestaoSub(sub, btn) {
+      ['alunos','equipe','turmas','config'].forEach(s => document.getElementById('gestao-' + s).classList.toggle('hidden', s !== sub));
+      document.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      if (sub === 'config') renderConfig();
+    }
+
+    function renderGestaoAlunos() {
+      const q = document.getElementById('gestao-student-search').value.toLowerCase();
+      const list = appState.students.filter(a => a.name.toLowerCase().includes(q));
+      document.getElementById('alunos-count').textContent = `${list.length} aluno(s)`;
+      document.getElementById('gestao-alunos-list').innerHTML = list.map(a => {
+        const tCount = getStudentTurmas(a).length;
+        return `
+          <div class="card">
+            <div class="space-between">
+              <b>${a.name}</b>
+              <div class="row">
+                <span class="badge badge-pink">${tCount} turma${tCount === 1 ? '' : 's'}</span>
+                <button class="btn btn-secondary btn-sm" onclick="openStudentModal('${a.id}')">Editar</button>
+                <button class="btn btn-red btn-sm" onclick="deleteStudent('${a.id}')">X</button>
+              </div>
+            </div>
+            <div class="muted small">Nível: ${a.level || 'Iniciante'} • Calçado: ${a.calcado || '—'} • Figurino: ${a.figurino || '—'}</div>
+          </div>`;
+      }).join('');
+    }
+
+    function renderGestaoEquipe() {
+      document.getElementById('gestao-equipe-list').innerHTML = appState.staff.map(s => `
+        <div class="card">
+          <div class="space-between"><b>${s.name}</b>${(isAdmin() || s.id === currentUser.id) ? `<button class="btn btn-secondary btn-sm" onclick="openStaffModal('${s.id}')">Editar</button>` : ''}</div>
+          <div class="muted small">${s.level || 'Professor'} • ${s.role}</div>
+        </div>`).join('');
+    }
+
+    function renderGestaoTurmas() {
+      document.getElementById('gestao-turmas-list').innerHTML = appState.turmas.map(t => {
+        const cnt = appState.students.filter(a => studentInTurma(a, t.id)).length;
+        return `<div class="card clickable" onclick="openTurmaStudentsModal('${t.id}')"><div class="space-between"><b>${t.nome}</b><span class="badge badge-pink">${cnt} alunos</span></div><div class="muted small">🕒 ${t.horario}</div></div>`;
+      }).join('');
+    }
+
+    function renderConfig() {
+      const c = appState.config;
+      document.getElementById('last-backup-label').textContent = `Último backup: ${c.lastBackup || 'nunca'}`;
+      document.getElementById('cfg-geo-enabled').checked = !!c.geoEnabled;
+      document.getElementById('cfg-geo-lat').value = c.geoLat || '';
+      document.getElementById('cfg-geo-lng').value = c.geoLng || '';
+      document.getElementById('cfg-geo-radius').value = c.geoRadius || 100;
+      document.getElementById('geo-status').innerHTML = (c.geoLat && c.geoLng) ? `<span style="color:#4ade80;">✅ Coordenadas salvas</span>` : `<span style="color:#facc15;">⚠️ Coordenadas não configuradas</span>`;
+    }
+
+    function saveGeoConfig() {
+      appState.config.geoEnabled = document.getElementById('cfg-geo-enabled').checked;
+      appState.config.geoLat = document.getElementById('cfg-geo-lat').value.trim();
+      appState.config.geoLng = document.getElementById('cfg-geo-lng').value.trim();
+      appState.config.geoRadius = parseInt(document.getElementById('cfg-geo-radius').value) || 100;
+      saveState(); renderConfig();
+    }
+
+    function fillCurrentLocation() {
+      if (!navigator.geolocation) return showToast('GPS indisponível.', true);
+      navigator.geolocation.getCurrentPosition(pos => {
+        document.getElementById('cfg-geo-lat').value = pos.coords.latitude.toFixed(6);
+        document.getElementById('cfg-geo-lng').value = pos.coords.longitude.toFixed(6);
+        saveGeoConfig(); showToast('Localização salva!');
+      }, () => showToast('Erro ao obter GPS.', true));
+    }
+
+    async function exportBackup() {
+      appState.config.lastBackup = new Date().toLocaleString('pt-BR');
+      saveState(); renderConfig();
+      const blob = new Blob([JSON.stringify(appState, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = `backup-barbieratto-${new Date().toISOString().slice(0,10)}.json`; a.click();
+      URL.revokeObjectURL(url); showToast('Backup baixado!');
+    }
+
+    function importBackup(ev) {
+      const file = ev.target.files[0]; if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          if (parsed.students && parsed.staff && parsed.turmas) {
+            appState = normalizeState(parsed); saveState(); initSelects(); renderConfig(); showToast('Backup importado!');
+          } else showToast('Arquivo inválido.', true);
+        } catch { showToast('Erro ao ler JSON.', true); }
+      };
+      reader.readAsText(file);
+    }
+
+    function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
+    function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+    function openRegisterModal() { initSelects(); renderTurmasChecklist('reg-turmas-box', []); openModal('register-modal'); }
+    async function submitRegister() {
+      const name = document.getElementById('reg-name').value.trim();
+      const user = document.getElementById('reg-user').value.trim().toLowerCase();
+      const pass = document.getElementById('reg-pass').value;
+      const selectedTurmas = getCheckedTurmas('reg-turmas-box');
+      if (!name || !user || !pass) return showToast('Preencha nome, usuário e senha.', true);
+      if (!selectedTurmas.length) return showToast('Escolha pelo menos 1 turma.', true);
+      await pullFromFirebase(false);
+      if (appState.students.some(s => String(s.user || '').toLowerCase() === user)) return showToast('Usuário já em uso.', true);
+      const now = Date.now();
+      appState.students.push({
+        id: 'a' + now, name, user, pass, updatedAt: now,
+        nascimento: document.getElementById('reg-nasc').value.trim(),
+        turma: selectedTurmas[0], turmas: selectedTurmas, level: 'Iniciante',
+        calcado: document.getElementById('reg-calcado').value.trim(),
+        figurino: document.getElementById('reg-figurino').value.trim(),
+        attendance: {}, attendanceNotes: {}
+      });
+      saveState(); closeModal('register-modal'); showToast('Conta criada!');
+    }
+
+    function openStudentProfileModal() {
+      const me = appState.students.find(a => a.id === currentUser.id); if (!me) return;
+      document.getElementById('sp-name').value = me.name; document.getElementById('sp-pass').value = '';
+      document.getElementById('sp-nasc').value = me.nascimento || '';
+      document.getElementById('sp-calcado').value = me.calcado || '';
+      document.getElementById('sp-figurino').value = me.figurino || '';
+      openModal('student-profile-modal');
+    }
+
+    function saveStudentProfile() {
+      const me = appState.students.find(a => a.id === currentUser.id); if (!me) return;
+      me.name = document.getElementById('sp-name').value.trim() || me.name;
+      const np = document.getElementById('sp-pass').value; if (np) me.pass = np;
+      me.nascimento = document.getElementById('sp-nasc').value.trim();
+      me.calcado = document.getElementById('sp-calcado').value.trim();
+      me.figurino = document.getElementById('sp-figurino').value.trim();
+      me.updatedAt = Date.now();
+      currentUser = { ...me, role: 'aluno' };
+      saveState(); closeModal('student-profile-modal'); renderMural(); showToast('Perfil atualizado!');
+    }
+
+    function openStudentModal(id = '') {
+      initSelects();
+      const a = appState.students.find(x => x.id === id);
+      document.getElementById('sm-id').value = id;
+      document.getElementById('sm-title').textContent = a ? 'Editar Aluno' : 'Novo Aluno';
+      document.getElementById('sm-name').value = a ? a.name : '';
+      document.getElementById('sm-user').value = a ? a.user : '';
+      document.getElementById('sm-pass').value = a ? a.pass : '123456';
+      document.getElementById('sm-nasc').value = a ? a.nascimento : '';
+      document.getElementById('sm-level').value = a ? (a.level || 'Iniciante') : 'Iniciante';
+      renderTurmasChecklist('sm-turmas-box', a ? getStudentTurmas(a) : [appState.turmas[0].id]);
+      document.getElementById('sm-calcado').value = a ? (a.calcado || '') : '';
+      document.getElementById('sm-figurino').value = a ? (a.figurino || '') : '';
+      openModal('student-modal');
+    }
+
+    function saveStudent() {
+      const id = document.getElementById('sm-id').value, selectedTurmas = getCheckedTurmas('sm-turmas-box');
+      if (!selectedTurmas.length) return showToast('Escolha pelo menos 1 turma.', true);
+      const now = Date.now();
+      const obj = {
+        name: document.getElementById('sm-name').value.trim(),
+        user: document.getElementById('sm-user').value.trim().toLowerCase(),
+        pass: document.getElementById('sm-pass').value || '123456',
+        nascimento: document.getElementById('sm-nasc').value.trim(),
+        level: document.getElementById('sm-level').value,
+        turma: selectedTurmas[0], turmas: selectedTurmas,
+        calcado: document.getElementById('sm-calcado').value.trim(),
+        figurino: document.getElementById('sm-figurino').value.trim(),
+        updatedAt: now
+      };
+      if (id) { const idx = appState.students.findIndex(x => x.id === id); appState.students[idx] = { ...appState.students[idx], ...obj }; }
+      else {
+        const newId = 'a' + now;
+        appState.deletedStudentIds = (appState.deletedStudentIds || []).filter(x => x !== newId);
+        appState.students.push({ id: newId, ...obj, attendance: {}, attendanceNotes: {} });
+      }
+      saveState(); closeModal('student-modal'); renderGestaoAlunos(); showToast('Aluno salvo!');
+    }
+
+    function deleteStudent(id) {
+      if (!confirm('Remover este aluno?')) return;
+      appState.deletedStudentIds = [...new Set([...(appState.deletedStudentIds || []), id])];
+      appState.students = appState.students.filter(x => x.id !== id);
+      saveState(); renderGestaoAlunos(); showToast('Aluno removido.');
+    }
+
+    function openNoticeModal() { document.getElementById('nt-text').value = ''; openModal('notice-modal'); }
+    function saveNotice() { const text = document.getElementById('nt-text').value.trim(); if (!text) return; appState.notices.unshift({ id: 'n' + Date.now(), text }); saveState(); closeModal('notice-modal'); renderMural(); }
+    function deleteNotice(id) { appState.notices = appState.notices.filter(x => x.id !== id); saveState(); renderMural(); }
+
+    function openEventModal() { openModal('event-modal'); }
+    function saveEvent() {
+      const title = document.getElementById('ev-title').value.trim(); if (!title) return;
+      appState.events.push({ id: 'e' + Date.now(), title, date: document.getElementById('ev-date').value.trim(), local: document.getElementById('ev-local').value.trim(), type: document.getElementById('ev-type').value, inscritos: [] });
+      saveState(); closeModal('event-modal'); renderEventos();
+    }
+
+    function openStaffModal(id = '') {
+      initSelects();
+      const s = appState.staff.find(x => x.id === id);
+      document.getElementById('stf-id').value = id; document.getElementById('stf-name').value = s ? s.name : '';
+      document.getElementById('stf-user').value = s ? s.user : ''; document.getElementById('stf-pass').value = s ? s.pass : '123456';
+      document.getElementById('stf-role').value = s ? s.role : 'professor'; document.getElementById('stf-nasc').value = s ? s.nascimento : '';
+      document.getElementById('stf-level').value = s ? (s.level || 'Companhia') : 'Companhia';
+      document.getElementById('stf-years').value = s ? (s.years || 0) : 0;
+      openModal('staff-modal');
+    }
+
+    function saveStaff() {
+      const id = document.getElementById('stf-id').value;
+      const obj = {
+        name: document.getElementById('stf-name').value.trim(), user: document.getElementById('stf-user').value.trim().toLowerCase(),
+        pass: document.getElementById('stf-pass').value || '123456', role: document.getElementById('stf-role').value,
+        nascimento: document.getElementById('stf-nasc').value.trim(), level: document.getElementById('stf-level').value,
+        years: parseInt(document.getElementById('stf-years').value) || 0
+      };
+      if (id) { const idx = appState.staff.findIndex(x => x.id === id); appState.staff[idx] = { ...appState.staff[idx], ...obj }; }
+      else appState.staff.push({ id: 's' + Date.now(), ...obj });
+      saveState(); closeModal('staff-modal'); renderGestaoEquipe(); showToast('Equipe atualizada!');
+    }
+
+    rotateNews();
+    setInterval(rotateNews, 4000);
+    pullFromFirebase(false);
+    setInterval(() => { if (currentUser) pullFromFirebase(false); }, 8000);
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => navigator.serviceWorker.register('./service-worker.js').catch(() => {}));
+    }
+  </script>
+</body>
+</html>
