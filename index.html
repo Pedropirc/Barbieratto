@@ -477,8 +477,17 @@
 
   <script>
     const STORAGE_KEY = 'barbieratto_danca_v1';
-    const FIREBASE_DB_URL = 'https://ct-rifaina-jv-default-rtdb.firebaseio.com';
+    const FIREBASE_DB_URL = 'https://barbierattodancav1-default-rtdb.firebaseio.com';
     const FIREBASE_PATH = '/barbieratto_danca_v1.json';
+
+    function getFirebaseUrl(includeCacheBust = false) {
+      const base = String(FIREBASE_DB_URL || '').trim().replace(/\/+$/, '');
+      const path = String(FIREBASE_PATH || '/barbieratto_danca_v1.json').trim();
+      const normalizedPath = path.startsWith('/') ? path : `/${path}`;
+      const url = `${base}${normalizedPath}`;
+      if (!includeCacheBust) return url;
+      return `${url}${url.includes('?') ? '&' : '?'}t=${Date.now()}`;
+    }
 
     const LEVELS = ['Iniciante', 'Básico', 'Intermediário', 'Avançado', 'Companhia'];
 
@@ -623,34 +632,31 @@
       if (isSyncing) return;
       isSyncing = true;
       try {
-        const res = await fetch(`${FIREBASE_DB_URL}${FIREBASE_PATH}`, {
+        const res = await fetch(getFirebaseUrl(false), {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(appState)
         });
-        if (!res.ok) throw new Error('HTTP ' + res.status);
+        if (!res.ok) {
+          const errText = await res.text().catch(() => '');
+          throw new Error(`HTTP ${res.status} ${errText}`);
+        }
         setSyncBadge('Nuvem OK', 'badge-green');
-      } catch {
+      } catch (err) {
         setSyncBadge('Offline / cache', 'badge-red');
+        console.warn('Falha ao enviar para o Firebase:', err);
       } finally {
         isSyncing = false;
       }
     }
 
-    function refreshActiveTab() {
-      if (!currentUser) return;
-      const active = document.querySelector('.nav-btn.active')?.dataset.tab || 'mural';
-      if (active === 'mural') renderMural();
-      if (active === 'chamada') renderChamada();
-      if (active === 'frequencia') renderFrequencia();
-      if (active === 'eventos') renderEventos();
-      if (active === 'gestao') { renderGestaoAlunos(); renderGestaoEquipe(); renderGestaoTurmas(); renderConfig(); }
-    }
-
     async function pullFromFirebase(notify = false) {
       try {
-        const res = await fetch(`${FIREBASE_DB_URL}${FIREBASE_PATH}?t=${Date.now()}`, { cache: 'no-store' });
-        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const res = await fetch(getFirebaseUrl(true), { cache: 'no-store' });
+        if (!res.ok) {
+          const errText = await res.text().catch(() => '');
+          throw new Error(`HTTP ${res.status} ${errText}`);
+        }
         const remote = await res.json();
         if (!remote) {
           await pushToFirebase();
@@ -670,10 +676,21 @@
           showToast('Tudo sincronizado.');
         }
         setSyncBadge('Nuvem OK', 'badge-green');
-      } catch {
+      } catch (err) {
         setSyncBadge('Offline / cache', 'badge-red');
-        if (notify) showToast('Sem conexão; usando cache local.', true);
+        console.warn('Falha ao ler o Firebase:', err);
+        if (notify) showToast('Falha na nuvem; verifique URL e Regras.', true);
       }
+    }
+
+    function refreshActiveTab() {
+      if (!currentUser) return;
+      const active = document.querySelector('.nav-btn.active')?.dataset.tab || 'mural';
+      if (active === 'mural') renderMural();
+      if (active === 'chamada') renderChamada();
+      if (active === 'frequencia') renderFrequencia();
+      if (active === 'eventos') renderEventos();
+      if (active === 'gestao') { renderGestaoAlunos(); renderGestaoEquipe(); renderGestaoTurmas(); renderConfig(); }
     }
 
     function showToast(msg, isError = false) {
